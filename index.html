@@ -15,28 +15,27 @@ nav,#ctrl{position:fixed;left:0;right:0;display:flex;gap:8px;padding:12px}
 nav{top:0;overflow-x:auto}#ctrl{bottom:0;justify-content:center}
 button{border:0;border-radius:6px;padding:9px 14px;background:#fbf8f2;color:#26231f;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #0003;font-size:.9rem}
 button.on,#next{background:#3f5f4a;color:#fff}
-#ask{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:#fbf8f2;border-radius:14px;padding:16px;box-shadow:0 8px 30px #0005;display:none}
-#ask p{font-weight:600;margin-bottom:10px}#ask div{display:flex;gap:8px;flex-wrap:wrap}
-#ask input{flex:1;min-width:150px;padding:9px;border:1px solid #9a8f7d;border-radius:6px;font-size:16px}
-#ask button.go{background:#3f5f4a;color:#fff}
+
+
+
+
 #hello{font-weight:700;color:#3f5f4a;margin-bottom:8px}
 #toggle{display:none}
 nav{padding-top:calc(10px + env(safe-area-inset-top));scrollbar-width:none}
 #ctrl{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 button{min-height:44px;touch-action:manipulation}
 a{color:#3f5f4a;overflow-wrap:anywhere}
-#panel{overscroll-behavior:contain}
+#panel{overscroll-behavior:contain;overflow-x:hidden;touch-action:pan-y;overflow-wrap:break-word}
+html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none}
 @media(max-width:700px){#panel{left:8px;right:8px;width:auto;top:auto;height:42%;height:42dvh;bottom:calc(66px + env(safe-area-inset-bottom));padding:14px}
- nav,#ctrl{padding-left:8px;padding-right:8px;gap:6px}#ctrl button{flex:1}#ask{bottom:auto;top:calc(66px + env(safe-area-inset-top))}}
-@media(max-height:500px) and (orientation:landscape){#panel{left:auto;right:8px;width:42%;height:auto;top:60px;bottom:64px}#ask{top:60px;bottom:auto}}
+ nav,#ctrl{padding-left:8px;padding-right:8px;gap:6px}#ctrl button{flex:1}}
+@media(max-height:500px) and (orientation:landscape){#panel{left:auto;right:8px;width:42%;height:auto;top:60px;bottom:64px}}
 </style>
 </head>
 <body>
 <nav id="nav"></nav>
 
 <div id="panel"></div>
-<div id="ask" role="dialog" aria-labelledby="q"><p id="q">Receptionist: “Welcome! May I know your name?”</p>
-<div><input id="nm" maxlength="24" placeholder="Type your name" aria-label="Your name"><button class="go" id="ok">Tell him</button><button id="skip">Skip</button></div></div>
 <div id="ctrl"><button id="back">Back</button><button id="next">Enter the house</button><button id="toggle">Hide text</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -198,29 +197,22 @@ man.traverse(o=>{if(o.isMesh)clickable.push([o,1])});
 });
 board(7,3.8,3,0,2.75,-23.85,0);box(4,.6,1.2,'#8a6f5a',0,.4,-22.8);views.push([[0,2.5,-18],[0,2.2,-24]]);
 
-let cur=0,path=[],yaw=0,pitch=0,visitor=null,talk=0;
-const panel=$('panel'),ask=$('ask');
+let cur=0,path=[],yaw=0,pitch=0,talk=0;
+const panel=$('panel');
 let hidden=false,shown='';
 const small=()=>innerWidth<=700||innerHeight<=500;
 function reception(){
- const asking=cur===1&&visitor===null,has=!asking&&(cur===1||(cur>1&&small()));
- ask.style.display=asking?'block':'none';
+ const has=cur===1||(cur>1&&small());
  panel.style.display=has&&!hidden?'block':'none';
  $('toggle').style.display=has?'block':'none';
  $('toggle').textContent=hidden?'Show text':'Hide text';
- const key=has?cur+'|'+visitor:'';
+ const key=has?String(cur):'';
  if(key===shown)return;
  shown=key;if(!has)return;
  panel.innerHTML=(cur===1?'<p id="hello"></p>':'')+stops[cur][1];panel.scrollTop=0;
- if(cur===1)$('hello').textContent=`Receptionist: “Nice to meet you, ${visitor||'friend'}! Please look around.”`;
+ if(cur===1)$('hello').textContent='Receptionist: “Welcome! Please look around.”';
 }
 $('toggle').onclick=()=>{hidden=!hidden;resize()};
-function greet(name){
- visitor=name.trim();showScreen(visitor||'Visitor');talk=2.5;$('nm').blur();reception();resize();
- if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(`Nice to meet you, ${visitor||'friend'}. Welcome!`))}
-}
-$('ok').onclick=()=>greet($('nm').value);$('skip').onclick=()=>greet('');
-$('nm').onkeydown=e=>{if(e.key==='Enter')greet(e.target.value)};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const pos=V(...views[0][0]),look=V(...views[0][1]),goal=look.clone();
 function go(i){
@@ -229,7 +221,7 @@ function go(i){
  path.push(V(...views[i][0]));goal.set(...views[i][1]);cur=i;yaw=pitch=0;
  if(boards[i]){boards[i].open=.05;boards[i].off=0;boards[i].draw()}
  $('next').textContent=i===0?'Enter the house':i===stops.length-1?'Go outside':'Next room';
- [...$('nav').children].forEach((b,n)=>b.classList.toggle('on',n===i));resize();
+ [...$('nav').children].forEach((b,n)=>b.classList.toggle('on',n===i));talk=i===1?2.5:0;resize();
  $('nav').children[i].scrollIntoView({inline:'center',block:'nearest'});
 }
 stops.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(i);$('nav').appendChild(b)});
@@ -241,10 +233,10 @@ addEventListener('wheel',e=>scroll(e.deltaY),{passive:true});
 // drag up/down to scroll the board, sideways to look, tap to visit
 let down=null,last;const ray=new THREE.Raycaster(),el=R.domElement;
 el.onpointerdown=e=>{down=last=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
-el.onpointermove=e=>{if(!down)return;yaw=Math.max(-1,Math.min(1,yaw+(e.clientX-last[0])*.004));scroll((last[1]-e.clientY)*2.5);last=[e.clientX,e.clientY]};
+el.onpointermove=e=>{if(!down)return;if(e.pointerType!=='touch')yaw=Math.max(-1,Math.min(1,yaw+(e.clientX-last[0])*.004));scroll((last[1]-e.clientY)*2.5);last=[e.clientX,e.clientY]};
 el.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<(e.pointerType==='touch'?14:6)){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);
- const hit=ray.intersectObjects(clickable.map(c=>c[0]))[0];if(hit){const t=clickable.find(c=>c[0]===hit.object)[1];if(t!==cur)go(t);else if(hit.object.parent===man||hit.object.parent===head||arms.includes(hit.object.parent)){visitor=null;reception();resize()}}}down=null};
+ const hit=ray.intersectObjects(clickable.map(c=>c[0]))[0];if(hit){const t=clickable.find(c=>c[0]===hit.object)[1];if(t!==cur)go(t);else if(hit.object.parent===man||hit.object.parent===head||arms.includes(hit.object.parent)){talk=2.5}}}down=null};
 
 // half-width (in scene units) and distance that must stay visible at each stop
 const fit=i=>i===0?[4.5,13]:i===1?[2.1,6]:[2.2,5.9];
