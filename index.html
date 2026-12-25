@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prathamesh B. Admile | 3D Portfolio</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -20,7 +20,15 @@ button.on,#next{background:#3f5f4a;color:#fff}
 #ask input{flex:1;min-width:150px;padding:9px;border:1px solid #9a8f7d;border-radius:6px;font-size:16px}
 #ask button.go{background:#3f5f4a;color:#fff}
 #hello{font-weight:700;color:#3f5f4a;margin-bottom:8px}
-@media(max-width:700px){#panel{left:8px;right:8px;width:auto;top:auto;height:36%}nav,#ctrl{padding:8px}#ask{bottom:auto;top:62px}}
+#toggle{display:none}
+nav{padding-top:calc(10px + env(safe-area-inset-top));scrollbar-width:none}
+#ctrl{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+button{min-height:44px;touch-action:manipulation}
+a{color:#3f5f4a;overflow-wrap:anywhere}
+#panel{overscroll-behavior:contain}
+@media(max-width:700px){#panel{left:8px;right:8px;width:auto;top:auto;height:42%;height:42dvh;bottom:calc(66px + env(safe-area-inset-bottom));padding:14px}
+ nav,#ctrl{padding-left:8px;padding-right:8px;gap:6px}#ctrl button{flex:1}#ask{bottom:auto;top:calc(66px + env(safe-area-inset-top))}}
+@media(max-height:500px) and (orientation:landscape){#panel{left:auto;right:8px;width:42%;height:auto;top:60px;bottom:64px}#ask{top:60px;bottom:auto}}
 </style>
 </head>
 <body>
@@ -29,11 +37,12 @@ button.on,#next{background:#3f5f4a;color:#fff}
 <div id="panel"></div>
 <div id="ask" role="dialog" aria-labelledby="q"><p id="q">Receptionist: “Welcome! May I know your name?”</p>
 <div><input id="nm" maxlength="24" placeholder="Type your name" aria-label="Your name"><button class="go" id="ok">Tell him</button><button id="skip">Skip</button></div></div>
-<div id="ctrl"><button id="back">Back</button><button id="next">Enter the house</button></div>
+<div id="ctrl"><button id="back">Back</button><button id="next">Enter the house</button><button id="toggle">Hide text</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const PHOTO='p_img.jpeg'; // your photo, in the same folder as this file
+const small0=Math.min(screen.width,screen.height)<=700;
 const item=(h,p)=>`<h3>${h}</h3><p>${p}</p>`;
 const projects=`Digital Twin of Induction Motor|A live virtual motor model fed by sensor data for health tracking.
 Digital Twin of Transformer|A 3D transformer showing live electrical values and temperature.
@@ -71,13 +80,13 @@ const stops=[
 ];
 
 const R=new THREE.WebGLRenderer({antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(devicePixelRatio,small0?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#bcd4e6');
 const C=new THREE.PerspectiveCamera(60,1,.1,100);
 S.add(new THREE.HemisphereLight('#fff6e8','#6b5a48',.75));
 const sun=new THREE.DirectionalLight('#fff0d8',.6);sun.position.set(8,14,12);sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18});sun.shadow.mapSize.set(2048,2048);S.add(sun);
+Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18});sun.shadow.mapSize.set(small0?1024:2048,small0?1024:2048);S.add(sun);
 [-6,-17].forEach(z=>{const l=new THREE.PointLight('#ffd9a0',.45,18);l.position.set(0,4.4,z);S.add(l)});
 
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
@@ -136,9 +145,9 @@ const arms=[-1,1].map(n=>{const a=new THREE.Group();a.position.set(n*.38,1.68,0)
  part(cyl(.085,.065,.68),'#2c3e5c',0,-.34,0,a);part(ball(.075),'#c68e6a',0,-.72,0,a);return a});
 
 // PC screen, keyboard, photo wall
-const screen=document.createElement('canvas');screen.width=512;screen.height=300;
-const screenTex=new THREE.CanvasTexture(screen);
-function showScreen(t){const g=screen.getContext('2d');g.fillStyle='#10324a';g.fillRect(0,0,512,300);g.fillStyle='#fff';g.textAlign='center';
+const pcScreen=document.createElement('canvas');pcScreen.width=512;pcScreen.height=300;
+const screenTex=new THREE.CanvasTexture(pcScreen);
+function showScreen(t){const g=pcScreen.getContext('2d');g.fillStyle='#10324a';g.fillRect(0,0,512,300);g.fillStyle='#fff';g.textAlign='center';
  g.font='40px system-ui';g.fillText('Welcome',256,125);g.font='bold 52px system-ui';g.fillText(t,256,200,470);screenTex.needsUpdate=true}
 showScreen('Visitor');
 add(new THREE.PlaneGeometry(.83,.49),new THREE.MeshBasicMaterial({map:screenTex}),1.3,1.65,-8.065);
@@ -191,12 +200,21 @@ board(7,3.8,3,0,2.75,-23.85,0);box(4,.6,1.2,'#8a6f5a',0,.4,-22.8);views.push([[0
 
 let cur=0,path=[],yaw=0,pitch=0,visitor=null,talk=0;
 const panel=$('panel'),ask=$('ask');
+let hidden=false,shown='';
+const small=()=>innerWidth<=700||innerHeight<=500;
 function reception(){
- const asking=cur===1&&visitor===null;
+ const asking=cur===1&&visitor===null,has=!asking&&(cur===1||(cur>1&&small()));
  ask.style.display=asking?'block':'none';
- panel.style.display=cur===1&&!asking?'block':'none';
- if(cur===1&&!asking){panel.innerHTML='<p id="hello"></p>'+stops[1][1];$('hello').textContent=`Receptionist: “Nice to meet you, ${visitor||'friend'}! Please look around.”`;panel.scrollTop=0}
+ panel.style.display=has&&!hidden?'block':'none';
+ $('toggle').style.display=has?'block':'none';
+ $('toggle').textContent=hidden?'Show text':'Hide text';
+ const key=has?cur+'|'+visitor:'';
+ if(key===shown)return;
+ shown=key;if(!has)return;
+ panel.innerHTML=(cur===1?'<p id="hello"></p>':'')+stops[cur][1];panel.scrollTop=0;
+ if(cur===1)$('hello').textContent=`Receptionist: “Nice to meet you, ${visitor||'friend'}! Please look around.”`;
 }
+$('toggle').onclick=()=>{hidden=!hidden;resize()};
 function greet(name){
  visitor=name.trim();showScreen(visitor||'Visitor');talk=2.5;$('nm').blur();reception();resize();
  if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(`Nice to meet you, ${visitor||'friend'}. Welcome!`))}
@@ -211,7 +229,8 @@ function go(i){
  path.push(V(...views[i][0]));goal.set(...views[i][1]);cur=i;yaw=pitch=0;
  if(boards[i]){boards[i].open=.05;boards[i].off=0;boards[i].draw()}
  $('next').textContent=i===0?'Enter the house':i===stops.length-1?'Go outside':'Next room';
- [...$('nav').children].forEach((b,n)=>b.classList.toggle('on',n===i));reception();resize();
+ [...$('nav').children].forEach((b,n)=>b.classList.toggle('on',n===i));resize();
+ $('nav').children[i].scrollIntoView({inline:'center',block:'nearest'});
 }
 stops.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(i);$('nav').appendChild(b)});
 $('next').onclick=()=>go(cur+1);$('back').onclick=()=>go(cur-1);
@@ -223,13 +242,23 @@ addEventListener('wheel',e=>scroll(e.deltaY),{passive:true});
 let down=null,last;const ray=new THREE.Raycaster(),el=R.domElement;
 el.onpointerdown=e=>{down=last=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
 el.onpointermove=e=>{if(!down)return;yaw=Math.max(-1,Math.min(1,yaw+(e.clientX-last[0])*.004));scroll((last[1]-e.clientY)*2.5);last=[e.clientX,e.clientY]};
-el.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){
+el.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<(e.pointerType==='touch'?14:6)){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);
  const hit=ray.intersectObjects(clickable.map(c=>c[0]))[0];if(hit){const t=clickable.find(c=>c[0]===hit.object)[1];if(t!==cur)go(t);else if(hit.object.parent===man||hit.object.parent===head||arms.includes(hit.object.parent)){visitor=null;reception();resize()}}}down=null};
 
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);C.aspect=w/h;C.fov=w<h?78:60;
- // shift the view so the reception card does not cover the scene
- if(cur===1&&panel.style.display==='block')C.setViewOffset(w,h,w>700?176:0,w>700?0:h*.17,w,h);else C.clearViewOffset();
+// half-width (in scene units) and distance that must stay visible at each stop
+const fit=i=>i===0?[4.5,13]:i===1?[2.1,6]:[2.2,5.9];
+el.onpointercancel=()=>down=null;
+function resize(){reception();
+ const w=innerWidth,h=innerHeight,open=panel.style.display==='block';
+ const side=open&&(w>700||w>h),sheet=open&&!side;
+ const pw=side?panel.offsetWidth+12:0,ph=sheet?panel.offsetHeight+60:0;
+ R.setSize(w,h);C.aspect=w/h;
+ const [half,dist]=fit(cur);
+ // widen the lens until the subject fits the space the text card leaves free
+ const need=2*Math.atan(half/dist*h/Math.max(200,w-pw))*180/Math.PI;
+ C.fov=Math.min(95,Math.max(60,need));
+ if(pw||ph)C.setViewOffset(w,h,pw/2,ph/2,w,h);else C.clearViewOffset();
  C.updateProjectionMatrix()}
 onresize=resize;
 const clock=new THREE.Clock(),dir=new THREE.Vector3();
